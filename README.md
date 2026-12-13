@@ -14,3 +14,11 @@ python viewer.py
 [Örnek / Sample](traffic.csv) · `second` is the integer offset in a one-day recording, starting at 0. `protocol` is an ASCII alphanumeric label up to 16 characters. `bytes` is the recorded size. Multiple records in a bucket are added together.
 
 Örnekte ICMP filtresi iki adet 64 baytlık kayıt gösterir. Kontrol toplamı 128 bayttır. Toplam ve tepe değerleri seçili protokole göre yenilenir.
+
+## Testler / Tests
+
+Önce PySide6 kur. / Install PySide6 first.
+
+```sh
+python3 -m unittest -v
+```
