@@ -50,3 +50,14 @@ python3 -m unittest -v
 **Save CSV** düğmesi seçili filtredeki sütunları kaydeder. Örnek dosyada ICMP seçildiğinde 4. ve 8. saniyede 64 bayt görürsün. Kaynak dosyadan farklı bir ad seç.
 
 The export preserves zero buckets. Each row gives the inclusive start, exclusive end, protocol (* for all) and bytes. The final interval ends at the recording boundary. This is an aggregated table for analysis, distinct from the three-column input format.
+
+## Yoğun zaman aralığı / Peak interval
+
+~~~sh
+node bursts.mjs traffic.csv 3
+node --test bursts.test.mjs
+~~~
+
+Node.js 20+ ile en yoğun üç saniyeyi ve bu aralıkta her protokolün taşıdığı bayt sayısını hesapla. İlk ve son saniye dahildir. Dosyada bulunmayan saniyeler ayrıca sayılır.
+
+The offline CLI reads simple unquoted sample CSV. It combines duplicate timestamps, sorts by second, treats absent buckets as zero recorded bytes and selects the earliest tie. A missing bucket could also represent missing telemetry. The window is capped to the observed time range.
