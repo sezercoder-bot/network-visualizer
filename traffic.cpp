@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QTextStream>
 #include <QToolTip>
 #include <QVBoxLayout>
@@ -120,6 +121,20 @@ class Explorer : public QWidget {
   QLabel info;
   Plot plot;
   QString file;
+  QString sourcePath;
+  QByteArray csv() const {
+    QString text;
+    QTextStream out(&text);
+    out << "start_s,end_s_exclusive,protocol,bytes\n";
+    for (int i = 0; i < plot.bars.size(); i++) {
+      out << i * plot.step << ','
+          << std::min((i + 1) * plot.step, plot.duration) << ','
+          << (filter.currentIndex() ? filter.currentText() : "*") << ','
+          << plot.bars[i] << '\n';
+    }
+    out.flush();
+    return text.toUtf8();
+  }
 
 public:
   Explorer() {
@@ -142,6 +157,25 @@ public:
     controls->addWidget(open);
     auto save = new QPushButton("Save PNG");
     controls->addWidget(save);
+    auto exportCsv = new QPushButton("Save CSV");
+    controls->addWidget(exportCsv);
+    connect(exportCsv, &QPushButton::clicked, this, [this] {
+      if (!data.duration)
+        return;
+      const auto path = QFileDialog::getSaveFileName(
+          this, "Export buckets", "buckets.csv", "CSV (*.csv)");
+      if (path.isEmpty())
+        return;
+      if (QFileInfo(path) == QFileInfo(sourcePath)) {
+        QMessageBox::warning(this, "CSV", "Choose a separate output file.");
+        return;
+      }
+      QSaveFile out(path);
+      const auto bytes = csv();
+      if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size() ||
+          !out.commit())
+        QMessageBox::warning(this, "CSV", "Cannot save export");
+    });
     layout->addLayout(controls);
     info.setTextFormat(Qt::PlainText);
     layout->addWidget(&info);
@@ -159,6 +193,10 @@ public:
         return;
       const auto path = QFileDialog::getSaveFileName(
           this, "Save chart", "traffic.png", "PNG (*.png)");
+      if (!path.isEmpty() && QFileInfo(path) == QFileInfo(sourcePath)) {
+        QMessageBox::warning(this, "PNG", "Choose another file");
+        return;
+      }
       if (!path.isEmpty() && !grab().save(path, "PNG"))
         QMessageBox::warning(this, "PNG", "Could not save chart");
     });
@@ -170,6 +208,7 @@ public:
         throw std::runtime_error("Unable to read file");
       QTextStream in(&f);
       data = parse(in);
+      sourcePath = QFileInfo(path).absoluteFilePath();
       file = QFileInfo(path).fileName();
       filter.blockSignals(true);
       filter.clear();
@@ -204,7 +243,10 @@ public:
     if (!load("traffic.csv", true))
       return false;
     filter.setCurrentText("ICMP");
-    return info.text().contains("128 bytes") && plot.bars.size() == 10 &&
+    const auto result = csv();
+    return result.count('\n') == 11 && result.contains("4,5,ICMP,64\n") &&
+           result.contains("0,1,ICMP,0\n") &&
+           info.text().contains("128 bytes") && plot.bars.size() == 10 &&
            plot.bars[4] == 64 && plot.bars[8] == 64 && !grab().isNull();
   }
 };

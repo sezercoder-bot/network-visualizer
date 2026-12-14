@@ -44,3 +44,9 @@ python3 -m unittest -v
 ```sh
 python3 -m unittest -v
 ```
+
+### Grafik verisini kaydet / Save CSV
+
+**Save CSV** düğmesi seçili filtredeki sütunları kaydeder. Örnek dosyada ICMP seçildiğinde 4. ve 8. saniyede 64 bayt görürsün. Kaynak dosyadan farklı bir ad seç.
+
+The export preserves zero buckets. Each row gives the inclusive start, exclusive end, protocol (* for all) and bytes. The final interval ends at the recording boundary. This is an aggregated table for analysis, distinct from the three-column input format.
