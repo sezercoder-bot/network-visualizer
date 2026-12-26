@@ -19,6 +19,9 @@ def load(path):
         for row in rows:
             try:
                 raw_second, protocol, raw_size = row
+                if not (raw_second.isascii() and raw_second.isdigit()
+                        and raw_size.isascii() and raw_size.isdigit()):
+                    raise ValueError
                 second, size = int(raw_second), int(raw_size)
                 if not (0 <= second < 86400 and 0 <= size <= 2**32):
                     raise ValueError
