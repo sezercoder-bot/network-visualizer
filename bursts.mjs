@@ -13,7 +13,7 @@ export function analyze(csv, width = 3) {
     const match = /^(\d{1,5}),([A-Za-z0-9]{1,16}),(\d{1,10})$/.exec(row)
     if (!match || +match[1] >= 86400 || +match[3] > 2**32)
       throw Error('Invalid row ' + (i + 2))
-    const t = +match[1], protocol = match[2], bytes = +match[3]
+    const t = +match[1], protocol = match[2].toUpperCase(), bytes = +match[3]
     if (!Number.isSafeInteger(total += bytes)) throw Error('Byte total too large')
     if (!buckets.has(t)) buckets.set(t, [])
     buckets.get(t).push([protocol, bytes])
@@ -40,7 +40,12 @@ export function analyze(csv, width = 3) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
+    if (process.argv.length > 4) throw Error('Too many arguments')
+    const rawWidth = process.argv[3]
+    if (rawWidth !== undefined && !/^\d+$/.test(rawWidth))
+      throw Error('Window must be 1–86400 seconds')
+    const width = rawWidth === undefined ? 3 : Number(rawWidth)
     console.log(JSON.stringify(analyze(readFileSync(process.argv[2] ?? 'traffic.csv','utf8'),
-      Number(process.argv[3] ?? 3)), null, 2))
+      width), null, 2))
   } catch (e) { console.error(e.message); process.exitCode = 1 }
 }
